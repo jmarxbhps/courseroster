@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NJSLEDS Course Roster Validator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Privacy by construction: this Content-Security-Policy makes the BROWSER block all
+     network activity from this page — no fetch/XHR/WebSocket, no external scripts,
+     styles, fonts, images, or form submissions. Roster data cannot leave this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <style>
   :root{
     --bg:#e7ebef; --card:#ffffff; --ink:#16202b; --body:#28323d; --muted:#5a6875; --faint:#8a97a3; --hint:#a7b1bb;
@@ -19,7 +20,7 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{background:var(--bg);font-family:'Public Sans',system-ui,-apple-system,sans-serif;color:var(--ink);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  body{background:var(--bg);font-family:'Public Sans','Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
   button{font-family:inherit}
   ::-webkit-scrollbar{height:10px;width:10px}
   ::-webkit-scrollbar-thumb{background:#c4ccd4;border-radius:6px}
@@ -190,6 +191,17 @@
     <h2>Check your Course Roster files before you upload to NJSLEDS</h2>
     <p class="sub">Runs the validation checks from the NJDOE Submission Handbooks (May 2026) locally in your browser — no data leaves this computer — and turns every finding into a ranked fix ledger with the handbook’s own resolution guidance.</p>
 
+    <div class="panelbox" style="background:var(--ok-soft);border-color:var(--ok-soft-line)">
+      <h3 style="color:var(--ok)">Privacy — your files never leave this computer</h3>
+      <p class="note" style="margin:0;color:var(--body)">
+        This page is a self-contained program with <b>no server, no database, and no network activity</b>. Files you drop here are read
+        and checked entirely inside your browser tab; reports are generated in the tab and saved straight to your Downloads folder.
+        The page’s built-in <b>Content-Security-Policy</b> makes your browser <i>block</i> any network transmission from this page, so data cannot be sent anywhere even in error.
+        <br><b>Verify it yourself:</b> press <b>F12</b> → <b>Network</b> tab, then load files, run a validation, and export — you will see
+        <b>zero</b> network requests. It even works with your internet disconnected.
+      </p>
+    </div>
+
     <div class="panelbox">
       <h3>Settings</h3>
       <div class="settings">
@@ -240,7 +252,7 @@
 <footer>
   Rules and fix guidance sourced from: NJSLEDS Student Course Roster Submission Handbook v1.2 (May 2026), Staff Course Roster Submission Handbook v1.1 (May 2026), the NJSLEDS Staff &amp; Student Course Roster FAQ, and the NJSLEDS SCED Course Codes list (Feb 2026).
   This tool cannot verify checks that depend on state-side data (exact match to Student/Staff Management snapshots, SID/SMID issuance, county&ndash;district&ndash;school combinations, non-operational schools).
-  All processing happens locally in your browser.
+  All processing happens locally in your browser: this page makes no network requests, and its Content-Security-Policy (view the page source) directs the browser to block any outbound connection, script, or form submission.
 </footer>
 
 <script>
