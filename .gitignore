@@ -1,0 +1,10 @@
+# Never commit real roster exports — they contain student/staff PII.
+# Only the fake sample files in samples/ are allowed.
+*.csv
+!samples/test_student.csv
+!samples/test_staff.csv
+
+*.pdf
+*.xlsx
+.DS_Store
+Thumbs.db
