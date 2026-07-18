@@ -19,7 +19,10 @@ in `samples/` belong here.
 
 ## Usage
 
-Open `index.html` (or the deployed URL), set the school year, drop in the
+**Live app: https://jmarxbhps.github.io/courseroster/**
+
+Open the live app (or download `index.html` and open it locally — it works
+offline), set the school year, drop in the
 Student Course Roster CSV and/or Staff Course Roster CSV (the same files you
 upload to NJSLEDS), and click **Run validation**. Loading both files enables the
 student↔staff linkage checks (CourseType S1/S2).
