@@ -9,9 +9,10 @@ resolution guidance, exportable as CSV or PDF.
 
 **All processing happens client-side in the browser.** Roster files are never
 uploaded to any server — the app is a single static HTML file with no backend,
-no analytics, and no external requests other than loading two Google Fonts
-(it falls back to system fonts offline). It is safe to host publicly; student
-and staff data never leaves the user's computer.
+no analytics, and zero network requests (a Content-Security-Policy meta tag
+blocks all outbound connections; verify yourself with the F12 Network tab, or
+run it offline). It is safe to host publicly; student and staff data never
+leaves the user's computer.
 
 Never commit real roster exports to this repository. Only the fake sample files
 in `samples/` belong here.

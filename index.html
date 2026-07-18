@@ -35,6 +35,9 @@
   .appbar .meta{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:11.5px;color:#aebfd0;flex-wrap:wrap;justify-content:flex-end}
   .appbar .meta b{color:#fff;font-weight:600}
   .pill{padding:3px 9px;background:rgba(255,255,255,.12);border-radius:20px;white-space:nowrap}
+  a.doclink{padding:4px 11px;border-radius:20px;white-space:nowrap;color:#fff;text-decoration:none;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.30);flex:none}
+  a.doclink:hover{background:rgba(255,255,255,.22)}
+  a.doclink:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
   /* ---- setup view ---- */
   .setup{padding:26px 28px 30px}
@@ -184,6 +187,7 @@
     <div class="meta" id="appMeta">
       <span class="pill">SY 2025–26</span>
     </div>
+    <a class="doclink" href="https://drive.google.com/file/d/1b1S6_UuzMXvL2sXEISV5dY6XZM9e69zo/view?usp=sharing" target="_blank" rel="noopener" title="Reference guide to all 47 checks — opens on Google Drive in a new tab">Rule reference (PDF) ↗</a>
   </div>
 
   <!-- ============ SETUP VIEW ============ -->
@@ -315,7 +319,8 @@ const RULES = {
   lsid_dup:   {sev:"error",   t:"Same LSID used by multiple staff", d:"The handbook: an error occurs if more than one staff member in the district has the same LSID.", fix:"Assign each staff member a unique Local Staff Identifier, matching Staff Management."+REUP, doc:DOC_T},
   nostaff:    {sev:"error",   t:"S1/S2 but no teacher linked", d:"An error occurs if a student’s course type is S1 or S2 and no staff member is assigned to the course in the Staff Course Roster. Records link on 9 elements that must match exactly between the two files.", fix:"Per the FAQ: the nine linking elements — SubjectArea, CourseIdentifier, CourseLevel, CourseSequence, LocalCourseCode, LocalSectionCode, CountyCodeAssigned, DistrictCodeAssigned, SchoolCodeAssigned — must match exactly between the staff and student records. Report the teacher responsible for 100% of the roster to the Staff Course Roster with identical linking values, or use CourseType R, C, or O if the course is taught by staff not assigned to your district.", doc:DOC_S+" – CourseType / "+DOC_F+" Q5.1"},
   s2one:      {sev:"error",   t:"S2 but only one teacher linked", d:"An error occurs if S2 is entered for a course that does not have more than one staff member assigned.", fix:"Report the co-teacher to the Staff Course Roster with the same nine linking elements, or report the students’ CourseType as S1 if the course is taught by a single teacher.", doc:DOC_S+" – CourseType"},
-  s1many:     {sev:"warning", t:"S1 but multiple teachers linked", d:"More than one staff member links to this S1 section. S2 is the value for standard courses taught by co-teachers.", fix:"If the section is co-taught with both teachers responsible for 100% of the roster, report the students with CourseType S2. If the second teacher serves only a subset (a service roster), the FAQ’s approach is to report that subset as a separate course section with its own local section number.", doc:DOC_F+" Q1.11"},
+  s1many:     {sev:"warning", t:"S1 but multiple teachers linked at the same time", d:"More than one staff member links to this S1 section with overlapping section entry/exit dates. S2 is the value for standard courses taught by co-teachers. (Teachers whose date ranges do not overlap — for example a mid-year replacement — are correctly reported as S1 and are not flagged.)", fix:"If the section is co-taught with both teachers responsible for 100% of the roster, report the students with CourseType S2. If the second teacher serves only a subset (a service roster), the FAQ’s approach is to report that subset as a separate course section with its own local section number. If one teacher replaced the other, check the staff SectionEntryDate/SectionExitDate values — sequential, non-overlapping ranges keep the section S1.", doc:DOC_F+" Q1.11"},
+  s2seq:      {sev:"warning", t:"S2 but teachers never overlap", d:"Multiple staff members link to this S2 section, but their section entry/exit dates never overlap — the course had only one teacher at any given time. S2 is the value for courses taught by co-teachers at the same time; sequential teachers (for example a mid-year replacement) are reported as S1.", fix:"If the section was taught by one teacher at a time, report the students’ CourseType as S1. If the teachers actually co-taught, check the staff SectionEntryDate/SectionExitDate values — their date ranges should overlap for the period they shared the roster.", doc:DOC_S+" – CourseType"},
   ctype_mix:  {sev:"warning", t:"Mixed CourseTypes in one section", d:"Per the handbook, students within the same course section should have the same CourseType.", fix:"Review the section and report the same CourseType for all of its students.", doc:DOC_S+" – CourseType"},
   nostu:      {sev:"warning", t:"Staff section has no students", d:"No student rows share this section’s 9 linking elements, so the teacher won’t link to a roster.", fix:"Check that the nine linking elements match exactly between the staff and student files (a one-character difference breaks the link), or confirm whether this section should be reported at all.", doc:DOC_F+" Q5.1"},
   firstchar:  {sev:"warning", t:"Field starts with + - @ or =", d:"Per the FAQ, if a field’s first character is +, -, @ or =, NJSLEDS removes it on upload, so the state’s copy will no longer match your local data.", fix:"Avoid these characters in the first position of any field in any NJSLEDS submission, so your local data always matches what is reported.", doc:DOC_F+" Q9.1"},
@@ -327,7 +332,7 @@ const RULES = {
    section = fixed once on the course/section (every enrolled student row clears)
    value   = fixed once per distinct bad value
    record  = must be fixed on each individual student/staff record */
-const SECTION_RULES = new Set(["nostaff","s2one","s1many","ctype_mix","ctype","dualreq","dualx","dualbad","subj","scedcode","scedarch","clevel","gspan","credit","ps_credit","cseq","locallen","gs_sec","nostu"]);
+const SECTION_RULES = new Set(["nostaff","s2one","s2seq","s1many","ctype_mix","ctype","dualreq","dualx","dualbad","subj","scedcode","scedarch","clevel","gspan","credit","ps_credit","cseq","locallen","gs_sec","nostu"]);
 const VALUE_RULES = new Set(["county","district","school","zeros","cds_mix","firstchar","wspace"]);
 const SECTION_FIELDS = new Set(["SubjectArea","CourseIdentifier","SubjectArea + CourseIdentifier","CourseLevel","CourseSequence","LocalCourseTitle","LocalCourseCode","LocalSectionCode","CourseType","GradeSpan","AvailableCredit"]);
 function scopeOf(rule, field){
@@ -563,16 +568,28 @@ function crossChecks(stuRows, stfRows){
   const add=(side,rowNo,rule,field,value,extra)=>issues[side].push({row:rowNo,rule,field,value:value==null?"":String(value),extra:extra||""});
   const staffByKey={};
   stfRows.forEach(r=>{ if(r.length!==STF_COLS.length)return; const k=linkKey(r);
-    (staffByKey[k]=staffByKey[k]||new Set()).add((r[1]||"").trim()); });
+    (staffByKey[k]=staffByKey[k]||[]).push({smid:(r[1]||"").trim(), in:ymd((r[8]||"").trim()), out:ymd((r[9]||"").trim())}); });
+  /* two different teachers count as concurrent only if their entry/exit ranges overlap;
+     a blank entry is treated as open at the start, a blank exit as still active */
+  const overlaps=list=>{
+    for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
+      const a=list[i], b=list[j]; if(a.smid===b.smid) continue;
+      if((a.in?+a.in:-Infinity)<=(b.out?+b.out:Infinity) && (b.in?+b.in:-Infinity)<=(a.out?+a.out:Infinity)) return true;
+    }
+    return false;
+  };
+  for(const k in staffByKey){ const list=staffByKey[k];
+    staffByKey[k]={n:new Set(list.map(s=>s.smid)).size, overlap:overlaps(list)}; }
   const stuKeys=new Set(), ctByKey={};
   stuRows.forEach(r=>{ if(r.length!==STU_COLS.length)return;
     const k=linkKey(r); stuKeys.add(k);
     const ct=(r[23]||"").trim().toUpperCase();
     (ctByKey[k]=ctByKey[k]||new Set()).add(ct);
-    const n=staffByKey[k]? staffByKey[k].size : 0;
+    const st=staffByKey[k], n=st? st.n : 0;
     if((ct==="S1"||ct==="S2") && n===0) add("student",r._rowNo,"nostaff","CourseType",ct,"no staff row matches all 9 linking fields");
     if(ct==="S2" && n===1) add("student",r._rowNo,"s2one","CourseType",ct,"only 1 teacher links to this section");
-    if(ct==="S1" && n>1) add("student",r._rowNo,"s1many","CourseType",ct,"section links "+n+" teachers");
+    if(ct==="S2" && n>1 && !st.overlap) add("student",r._rowNo,"s2seq","CourseType",ct,"section links "+n+" teachers but their dates never overlap");
+    if(ct==="S1" && n>1 && st.overlap) add("student",r._rowNo,"s1many","CourseType",ct,"section links "+n+" teachers with overlapping entry/exit dates");
   });
   for(const k in ctByKey){ const s=ctByKey[k]; s.delete("");
     if(s.size>1) stuRows.forEach(r=>{ if(r.length===STU_COLS.length && linkKey(r)===k)
@@ -795,7 +812,7 @@ function detailHtml(g,i){
   const f=fileOf(g.slot);
   const vals=[...g.values].slice(0,3).join(", ");
   let h='<div class="back no-print" data-panel="ov">← All fixes</div>';
-  h+='<div style="display:flex;align-items:center;gap:9px;margin-bottom:4px"><span class="sevpill '+(g.sev==="error"?"err":"warn")+'">'+g.sev+(g.rule==="nostaff"||g.rule==="s2one"||g.rule==="s1many"||g.rule==="nostu"?" · cross-file":"")+'</span><span class="src">Source: '+esc(rule.doc)+'</span></div>';
+  h+='<div style="display:flex;align-items:center;gap:9px;margin-bottom:4px"><span class="sevpill '+(g.sev==="error"?"err":"warn")+'">'+g.sev+(g.rule==="nostaff"||g.rule==="s2one"||g.rule==="s2seq"||g.rule==="s1many"||g.rule==="nostu"?" · cross-file":"")+'</span><span class="src">Source: '+esc(rule.doc)+'</span></div>';
   h+='<h2 class="dtitle">'+esc(rule.t)+(vals?' <span class="code">'+esc(vals)+'</span>':'')+'</h2>';
   h+='<p class="ddesc">'+esc(rule.d)+'</p>';
 
